@@ -58,20 +58,44 @@ static int growth_failure(void)
     return 0;
 }
 
-static void *filled_alloc(size_t size)
-{
-    void *p = malloc(size);
-    return p ? memset(p, 0xff, size) : NULL;
-}
-
-static int untouched_neighbor(void)
+static int check_growth(void *(*alloc)(size_t), void (*release)(void *))
 {
     struct ke_bitset bits;
-    OK(ke_bitset_init(&bits, 2, filled_alloc, free));
+    OK(ke_bitset_init(&bits, 2, alloc, release));
     OK(ke_bitset_set(&bits, 1));
-    ke_stat_t neighbor = ke_bitset_test(&bits, 2);
+    CHECK(ke_bitset_test(&bits, 2) == KE_STAT_UNSET);
+    OK(ke_bitset_set(&bits, 129));
+    CHECK(ke_bitset_test(&bits, 1) == KE_STAT_SET);
+    for (size_t i = 2; i < 129; ++i)
+        CHECK(ke_bitset_test(&bits, i) == KE_STAT_UNSET);
+    CHECK(ke_bitset_test(&bits, 129) == KE_STAT_SET);
     OK(ke_bitset_close(&bits));
-    CHECK(neighbor == KE_STAT_UNSET);
+    return 0;
+}
+
+static int allocations, releases;
+
+static void *tracked_alloc(size_t size)
+{
+    ++allocations;
+    return zero_alloc(size);
+}
+
+static void tracked_free(void *ptr)
+{
+    ++releases;
+    free(ptr);
+}
+
+static int allocator_contract(void)
+{
+    struct ke_bitset bits;
+    CHECK(ke_bitset_init(&bits, 2, NULL, free) == KE_STAT_INVALID_ARGS);
+    CHECK(ke_bitset_init(&bits, 2, zero_alloc, NULL) == KE_STAT_INVALID_ARGS);
+    CHECK(check_growth(NULL, NULL) == 0);
+    allocations = releases = 0;
+    CHECK(check_growth(tracked_alloc, tracked_free) == 0);
+    CHECK(allocations == 2 && releases == allocations);
     return 0;
 }
 
@@ -82,7 +106,7 @@ int main(void)
     RUN(alternating_bits);
     RUN(growth_failure);
     if (getenv("KE_AUDIT")) {
-        RUN(untouched_neighbor);
+        RUN(allocator_contract);
     }
     return failed != 0;
 }

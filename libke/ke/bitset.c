@@ -25,15 +25,11 @@
 
 #include "ke/bitset.h"
 
-/* create a bitset object, init the bit buffer with init_size,
- * the bit buffer will increase dynamic
- * @bitset [in] -- bitset
- * @init_size [in] -- initial byte size of bit buffer, 8bit per byte
- * @mallocator [in] -- function which use to allocate
- *                     bitset object and buffer of bits
- * @mfree [in] -- function which use to free data allocate by @mallocator
- * return value check with KE_STAT_SUCCESS or KE_STAT_FAILED
- */
+static void *ke_bitset_default_alloc(size_t size)
+{
+    return calloc(1, size);
+}
+
 ke_stat_t ke_bitset_init(struct ke_bitset *bitset, size_t init_size,
                          void *(*mallocator)(size_t), void (*mfree)(void *))
 {
@@ -44,7 +40,7 @@ ke_stat_t ke_bitset_init(struct ke_bitset *bitset, size_t init_size,
         return (KE_STAT_INVALID_ARGS);
 #endif
     if (!mallocator && !mfree) {
-        mallocator = malloc;
+        mallocator = ke_bitset_default_alloc;
         mfree = free;
     }
     if (!mallocator || !mfree)
@@ -54,7 +50,6 @@ ke_stat_t ke_bitset_init(struct ke_bitset *bitset, size_t init_size,
     if (!buf)
         return (KE_STAT_MEMALLOC_ERROR);
 
-    memset(buf, 0, init_size);
     bitset->used = bitset->nbits = 0;
     bitset->factor = KE_BS_DEF_FACTOR;
     bitset->size = init_size;
@@ -143,7 +138,6 @@ ke_stat_t ke_bitset_set(struct ke_bitset *bitset, size_t nbit)
         if (!newbuf)
             return (KE_STAT_MEMALLOC_ERROR);
 
-        memset(newbuf + bitset->size, 0, sn - bitset->size);
         memcpy(newbuf, bitset->buf, bitset->used);
 
         bitset->mfree(bitset->buf);

@@ -103,14 +103,10 @@ struct ke_bitset {
 #define KE_BIT_IS_SET(stat) (((stat) & KE_STAT_SET) == KE_STAT_SET)
 #define KE_BIT_IS_UNSET(stat) (((stat) & KE_STAT_UNSET) == KE_STAT_UNSET)
 
-/* create a bitset object, init the bit buffer with init_size,
- * the bit buffer will increase dynamic
- * @bitset [in] -- bitset
- * @init_size [in] -- initial byte size of bit buffer, 8bit per byte
- * @mallocator [in] -- function which use to allocate
- *                     bitset object and buffer of bits
- * @mfree [in] -- function which use to free data allocate by @mallocator
- * return value check with KE_STAT_SUCCESS or KE_STAT_FAILED
+/* Initialize an empty bitset with init_size bytes of storage.
+ * Pass NULL for both callbacks to use calloc and free.
+ * Otherwise, mallocator must return zero-filled storage or NULL on
+ * every allocation, including growth. Supply its matching mfree.
  */
 ke_stat_t ke_bitset_init(struct ke_bitset *bitset, size_t init_size,
                          void *(*mallocator)(size_t), void (*mfree)(void *));
