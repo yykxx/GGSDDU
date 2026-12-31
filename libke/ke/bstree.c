@@ -216,7 +216,7 @@ ke_stat_t ke_bstree_search(struct ke_bstree_node **pp,
             node = node->left;    /* node > data */
         else
             /* never reach here */
-            assert(0);
+            KE_ASSERT(0);
     }
 
     stat = ret ? KE_STAT_OK : KE_STAT_MISS_ELEMT;
@@ -342,7 +342,7 @@ void ke_bstree_mid_insert(struct ke_bstree *tree, struct ke_bstree_node *node)
             tmp = tmp->right;
         else
             /* never reach here */
-            assert(0);
+            KE_ASSERT(0);
     }
 
     if (p) {

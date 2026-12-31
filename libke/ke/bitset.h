@@ -61,7 +61,7 @@ struct ke_bitset_def {
     do {                                      \
         size_t _mod_ = (nbit) % KE_BYTE_WIDE; \
         size_t _n_ = (nbit) / KE_BYTE_WIDE;   \
-        assert(nbit > 0);                     \
+        KE_ASSERT(nbit > 0);                  \
         if (_mod_ == 0) --_n_;                \
         ret = (it).buf[_n_] & (1 << _mod_);   \
     } while (0)
@@ -71,7 +71,7 @@ struct ke_bitset_def {
     do {                                              \
         size_t _mod_ = (nbit) % KE_BYTE_WIDE;         \
         size_t _n_ = (nbit) / KE_BYTE_WIDE;           \
-        assert(nbit > 0);                             \
+        KE_ASSERT(nbit > 0);                          \
         if (_mod_ == 0) --_n_;                        \
         (it).buf[_n_] = (it).buf[_n_] | (1 << _mod_); \
     } while (0)
@@ -81,14 +81,14 @@ struct ke_bitset_def {
     do {                                                 \
         size_t _mod_ = (nbit) % KE_BYTE_WIDE;            \
         size_t _n_ = (nbit) / KE_BYTE_WIDE;              \
-        assert(nbit > 0);                                \
+        KE_ASSERT(nbit > 0);                             \
         if (_mod_ == 0) --_n_;                           \
         (it).buf[_n_] = (it).buf[_n_] & (~(1 << _mod_)); \
     } while (0)
 
 /* function implemetion */
 
-#define KE_BS_DEF_FACTOR    0.25
+#define KE_BS_DEF_GROW_PERCENT 125U
 
 struct ke_bitset {
     size_t nbits;
@@ -96,7 +96,7 @@ struct ke_bitset {
     size_t used;
     void *(*malloc)(size_t);
     void (*mfree)(void *);
-    float factor;
+    uint32_t grow_percent; /* Extra capacity in percent. Zero means exact fit. */
     char *buf;
 };
 
@@ -104,8 +104,9 @@ struct ke_bitset {
 #define KE_BIT_IS_UNSET(stat) (((stat) & KE_STAT_UNSET) == KE_STAT_UNSET)
 
 /* Initialize an empty bitset with init_size bytes of storage.
- * Pass NULL for both callbacks to use calloc and free.
- * Otherwise, mallocator must return zero-filled storage or NULL on
+ * init_size must be nonzero. Hosted builds accept two NULL callbacks
+ * to select calloc and free. Freestanding builds require both callbacks.
+ * Custom allocators must return zero-filled storage or NULL on
  * every allocation, including growth. Supply its matching mfree.
  */
 ke_stat_t ke_bitset_init(struct ke_bitset *bitset, size_t init_size,

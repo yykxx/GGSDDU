@@ -40,7 +40,7 @@ void ke_mempool_init(struct ke_mempool *pool, size_t blk_sz,
                      void *(*alloc)(size_t), void (*mfree)(void *))
 {
     KE_LIST_INIT(&pool->blk_list);
-    memset(&pool->onoff, 0, sizeof(pool->onoff));
+    KE_MEMSET(&pool->onoff, 0, sizeof(pool->onoff));
     pool->curr = NULL;
     pool->curr_free = 0;
     pool->init_blksz = blk_sz;
@@ -63,7 +63,7 @@ void ke_mempool_destroy(struct ke_mempool *pool)
         pool->mfree(blk);
     }
 
-    memset(pool, 0, sizeof(struct ke_mempool));
+    KE_MEMSET(pool, 0, sizeof(struct ke_mempool));
 }
 
 /* allocate
@@ -122,7 +122,7 @@ void *ke_mempool_alloc(struct ke_mempool *pool, size_t objsz)
     pool->curr_free -= objsz;
 
     if (pool->onoff.zero_memory)
-        memset(data, 0, objsz);
+        KE_MEMSET(data, 0, objsz);
 
     return (data);
 }
@@ -138,6 +138,6 @@ void *ke_mempool_calloc(struct ke_mempool *pool, size_t objn, size_t objsz)
     size_t tsz = objn * objsz;
     void *data = ke_mempool_alloc(pool, tsz);
     if (data && !pool->onoff.zero_memory)
-        memset(data, 0, tsz);
+        KE_MEMSET(data, 0, tsz);
     return (data);
 }

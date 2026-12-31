@@ -28,3 +28,7 @@ clean:
 .PHONY: audit
 audit: export KE_AUDIT = 1
 audit: test
+
+.PHONY: freestanding
+freestanding:
+	CC="$(CC)" sh freestanding/check.sh

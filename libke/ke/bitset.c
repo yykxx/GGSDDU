@@ -25,10 +25,12 @@
 
 #include "ke/bitset.h"
 
+#ifndef KE_FREESTANDING
 static void *ke_bitset_default_alloc(size_t size)
 {
     return calloc(1, size);
 }
+#endif
 
 ke_stat_t ke_bitset_init(struct ke_bitset *bitset, size_t init_size,
                          void *(*mallocator)(size_t), void (*mfree)(void *))
@@ -39,11 +41,13 @@ ke_stat_t ke_bitset_init(struct ke_bitset *bitset, size_t init_size,
     if (!bitset)
         return (KE_STAT_INVALID_ARGS);
 #endif
+#ifndef KE_FREESTANDING
     if (!mallocator && !mfree) {
         mallocator = ke_bitset_default_alloc;
         mfree = free;
     }
-    if (!mallocator || !mfree)
+#endif
+    if (!init_size || !mallocator || !mfree)
         return (KE_STAT_INVALID_ARGS);
 
     buf = (char *)mallocator(init_size);
@@ -51,8 +55,8 @@ ke_stat_t ke_bitset_init(struct ke_bitset *bitset, size_t init_size,
         return (KE_STAT_MEMALLOC_ERROR);
 
     bitset->used = bitset->nbits = 0;
-    bitset->factor = KE_BS_DEF_FACTOR;
     bitset->size = init_size;
+    bitset->grow_percent = KE_BS_DEF_GROW_PERCENT;
     bitset->malloc = mallocator;
     bitset->mfree = mfree;
     bitset->buf = buf;
@@ -71,7 +75,7 @@ ke_stat_t ke_bitset_close(struct ke_bitset *bitset)
 #endif
     
     bitset->mfree(bitset->buf);
-    memset(bitset, 0, sizeof(struct ke_bitset));
+    KE_MEMSET(bitset, 0, sizeof(struct ke_bitset));
     return (KE_STAT_OK);
 }
 
@@ -92,19 +96,35 @@ ke_stat_t ke_bitset_test(struct ke_bitset *bitset, size_t nbit)
     if (nbit == 0)
         return (KE_STAT_INVALID_ARGS);
 
-    n = nbit / 8;
-    if (n > bitset->used)
+    n = (nbit - 1) / KE_BYTE_WIDE;
+    if (n >= bitset->used)
         return (KE_STAT_UNSET);
 
-    /* [0...7] [8...15] 8th bits is locate in the first bit */
-    mod = nbit % 8;
-    if (mod == 0)
-        n -= 1;
+    /* Preserve the original layout: every eighth bit uses offset zero. */
+    mod = nbit % KE_BYTE_WIDE;
 
     if (bitset->buf[n] & (1 << mod))
         return (KE_STAT_SET);
 
     return (KE_STAT_UNSET);
+}
+
+/* Round fractional bytes down. If spare capacity would overflow, use
+ * the exact request. The caller guarantees 0 < size < required. */
+static size_t ke_bitset_capacity(size_t size, size_t required, uint32_t percent)
+{
+    uint32_t whole = percent / 100;
+    uint32_t rem = percent % 100;
+    size_t extra = (size / 100) * rem + (size % 100) * rem / 100;
+    size_t capacity;
+
+    if (extra > (size_t)-1 - size)
+        return required;
+    capacity = size + extra;
+    if (whole > ((size_t)-1 - capacity) / size)
+        return required;
+    capacity += size * whole;
+    return capacity < required ? required : capacity;
 }
 
 /* set the nth bit
@@ -125,20 +145,18 @@ ke_stat_t ke_bitset_set(struct ke_bitset *bitset, size_t nbit)
     if (nbit == 0)
         return (KE_STAT_INVALID_ARGS);
 
-    n = nbit / 8;
+    n = (nbit - 1) / KE_BYTE_WIDE;
     if (n >= bitset->size) {
         /* realloc memory */
         char *newbuf;
-        size_t sn = bitset->size;
+        size_t sn = ke_bitset_capacity(bitset->size, n + 1,
+                                       bitset->grow_percent);
 
-        while (sn <= n)
-            sn += (size_t)((bitset->size * (bitset->factor + 1)));
-        
         newbuf = (char *)bitset->malloc(sn);
         if (!newbuf)
             return (KE_STAT_MEMALLOC_ERROR);
 
-        memcpy(newbuf, bitset->buf, bitset->used);
+        KE_MEMCPY(newbuf, bitset->buf, bitset->used);
 
         bitset->mfree(bitset->buf);
         bitset->buf = newbuf;
@@ -148,10 +166,8 @@ ke_stat_t ke_bitset_set(struct ke_bitset *bitset, size_t nbit)
     if (bitset->nbits < nbit)
         bitset->nbits = nbit;
 
-    /* [0...7] [8...15] 8th bits is locate in the first bit */
-    mod = nbit % 8;
-    if (mod == 0)
-        n -= 1;
+    /* Preserve the original layout: every eighth bit uses offset zero. */
+    mod = nbit % KE_BYTE_WIDE;
 
     if (n + 1 > bitset->used)
         bitset->used = n + 1;
@@ -177,14 +193,12 @@ ke_stat_t ke_bitset_clear(struct ke_bitset *bitset, size_t nbit)
     if (nbit == 0)
         return (KE_STAT_INVALID_ARGS);
 
-    n = nbit / 8;
-    if (n > bitset->size)
+    n = (nbit - 1) / KE_BYTE_WIDE;
+    if (n >= bitset->size)
         return (KE_STAT_OUTBOUND);
 
-    /* [0...7] [8...15] 8th bits is locate in the first bit */
-    mod = nbit % 8;
-    if (mod == 0)
-        n -= 1;
+    /* Preserve the original layout: every eighth bit uses offset zero. */
+    mod = nbit % KE_BYTE_WIDE;
 
     bitset->buf[n] &= (~(1 << mod));
     return (KE_STAT_OK);

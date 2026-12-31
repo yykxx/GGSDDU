@@ -27,12 +27,7 @@
 #ifndef _KE_DEFS_H
 #define _KE_DEFS_H
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <stdint.h>
-#include <stddef.h>
-#include <assert.h>
+#include "ke/platform.h"
 
 #ifdef __cplusplus
 extern "C" {

@@ -167,7 +167,7 @@ ke_stat_t ke_splay_insert(struct ke_splay *splay, struct ke_splay_node *node)
             x->right = NULL;
         } else {
             /* never reach here */
-            assert(0);
+            KE_ASSERT(0);
         }
     }
     

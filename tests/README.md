@@ -8,8 +8,8 @@ Each data structure has its own `test_<module>.c` file, `main` function, and exe
 Run these commands from the repository root.
 
 ```sh
-make -C tests test         # Run all 78 standard tests
-make -C tests audit        # Run all 86 tests, including 8 additional checks
+make -C tests test         # Run all 80 standard tests
+make -C tests audit        # Run all 88 tests, including 8 additional checks
 make -C tests rbtree       # Build and run only the red-black tree tests
 make -C tests queue stack  # Run two selected modules
 make -C tests clean        # Remove the test executables
@@ -44,7 +44,7 @@ Fixed inputs make failures reproducible.
 | Modules | Scenarios |
 | --- | --- |
 | `list`, `dlist`, `queue`, `stack` | Insert and remove 32 nodes three times, checking order and length. Also test successor removal, insertion at both ends of a doubly linked list, removal from the middle of a queue, popping an empty stack, and alternating pushes and pops. |
-| `bitset` | Set 257 bits across byte boundaries and clear even-numbered bits twice. Simulate a failed resize, check that existing bits survive, and retry successfully. |
+| `bitset` | Check integer growth, exact sizing, and overflow fallback. Set 257 bits across byte boundaries and clear even-numbered bits twice. Simulate a failed resize, check that existing bits survive, and retry successfully. |
 | `mempool` | Verify every byte of 40 allocations of different sizes. Simulate failures in both `alloc` and `calloc`. |
 | `lookaside_list` | Check independent reference counts, cache reuse and destruction, and allocation failures. |
 | `hash_table` | Distribute 32 keys across four buckets, remove even keys, and verify counts and lookup results for every key. Simulate initialization failure. |

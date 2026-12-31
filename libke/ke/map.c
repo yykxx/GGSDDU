@@ -110,7 +110,7 @@ ke_stat_t ke_map_search(struct ke_map_node **pp, struct ke_map *map, void *key)
     if (!map || !key)
         return (KE_STAT_INVALID_ARGS);
 #endif
-    memset(&knode, 0, sizeof(knode));
+    KE_MEMSET(&knode, 0, sizeof(knode));
     knode.key = key;
     knode.map = map;
     r = ke_rbtree_search(&node, &map->tree, ke_map_keycmp_wrap, &knode);

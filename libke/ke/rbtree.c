@@ -266,7 +266,7 @@ ke_stat_t ke_rbtree_search(struct ke_rbtree_node **pp,
             node = node->left;    /* node > data */
         else
             /* never reach here */
-            assert(0);
+            KE_ASSERT(0);
     }
 
     if (pp)
@@ -513,7 +513,7 @@ void ke_rbtree_mid_insert(struct ke_rbtree *tree, struct ke_rbtree_node *node)
             tmp = tmp->right;
         else
             /* never reach here */
-            assert(0);
+            KE_ASSERT(0);
     }
 
     if (p) {

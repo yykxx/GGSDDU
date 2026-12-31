@@ -72,8 +72,8 @@ void ke_lookaside_list_init(struct ke_lookaside_list *lst,
     lst->high_level = high_level;
     lst->obj_sz = obj_sz;
     lst->cookie = cookie;
-    memset(&lst->misc, 0, sizeof(lst->misc));
-    memset(&lst->onoff, 0, sizeof(lst->onoff));
+    KE_MEMSET(&lst->misc, 0, sizeof(lst->misc));
+    KE_MEMSET(&lst->onoff, 0, sizeof(lst->onoff));
     KE_LIST_INIT(&lst->lst);
 }
 
@@ -92,7 +92,7 @@ void ke_lookaside_list_destroy(struct ke_lookaside_list *lst)
         obj_hdr = (struct ke_lookaside_list_node *)
             (n - offsetof(struct ke_lookaside_list_node, node));
 
-        assert(KE_LOOKASIDE_NODE_COOKIE_GET(obj_hdr) == lst->cookie);
+        KE_ASSERT(KE_LOOKASIDE_NODE_COOKIE_GET(obj_hdr) == lst->cookie);
         lst->free(obj_hdr);
     }
 }
@@ -117,7 +117,7 @@ void *ke_lookaside_list_alloc_and_init(struct ke_lookaside_list *lst,
         obj_hdr = list_node -
             offsetof(struct ke_lookaside_list_node, node);
 
-        assert(KE_LOOKASIDE_NODE_COOKIE_GET(obj_hdr) == lst->cookie);
+        KE_ASSERT(KE_LOOKASIDE_NODE_COOKIE_GET(obj_hdr) == lst->cookie);
     } else {
         obj_hdr = (char *)lst->alloc(lst->obj_sz + KE_LOOKASIDE_HEAD_SZ);
         if (obj_hdr) {
@@ -132,7 +132,7 @@ void *ke_lookaside_list_alloc_and_init(struct ke_lookaside_list *lst,
     if (obj_hdr) {
         KE_LOOKASIDE_NODE_REF_SET(obj_hdr, 1);
         if (lst->onoff.zero_memory)
-            memset(obj_hdr + KE_LOOKASIDE_HEAD_SZ, 0, lst->obj_sz);
+            KE_MEMSET(obj_hdr + KE_LOOKASIDE_HEAD_SZ, 0, lst->obj_sz);
     } else {
         lst->misc.alloc_failed_times++;
     }
@@ -149,7 +149,7 @@ void *ke_lookaside_list_calloc(struct ke_lookaside_list *lst)
     void *data;
     data = ke_lookaside_list_alloc(lst);
     if (data && !lst->onoff.zero_memory)
-        memset(data, 0, lst->obj_sz);
+        KE_MEMSET(data, 0, lst->obj_sz);
     return (data);
 }
 
@@ -181,7 +181,7 @@ int ke_lookaside_list_free_and_destroy(struct ke_lookaside_list *lst, void *obj,
     obj_hdr = (struct ke_lookaside_list_node *)
         ((char *)obj - KE_LOOKASIDE_HEAD_SZ);
 
-    assert(KE_LOOKASIDE_NODE_COOKIE_GET(obj_hdr) == lst->cookie);
+    KE_ASSERT(KE_LOOKASIDE_NODE_COOKIE_GET(obj_hdr) == lst->cookie);
 
     ref = KE_LOOKASIDE_NODE_REF_DEC(obj_hdr);
     if (ref > 0)
@@ -218,7 +218,7 @@ int ke_lookaside_list_remove(struct ke_lookaside_list *lst, int num_to_free)
         obj_hdr = list_node -
             offsetof(struct ke_lookaside_list_node, node);
             
-        assert(KE_LOOKASIDE_NODE_COOKIE_GET(obj_hdr) == lst->cookie);
+        KE_ASSERT(KE_LOOKASIDE_NODE_COOKIE_GET(obj_hdr) == lst->cookie);
         lst->free(obj_hdr);
         lst->misc.free_times++;
         ++nfreed;
