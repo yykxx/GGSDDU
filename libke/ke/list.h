@@ -64,6 +64,7 @@ struct ke_list {
         (list)->len++;                  \
     } while (0)
 
+/* Removal unlinks nodes. Do not rely on the detached node's next value. */
 /* delete the head node */
 #define KE_LIST_DEL_FRONT(list)                 \
     do {                                        \
@@ -116,9 +117,9 @@ struct ke_list {
     } while (0)
 
  /* remove node if matched with:
-  * int f1(struct ke_dlist_node *node, void *d1)
+  * int f1(struct ke_list_node *node, void *d1)
   * and then call result node with:
-  * void f2(struct ke_dlist_node *node, void *d2)
+  * void f2(struct ke_list_node *node, void *d2)
   * f1 return 1 indicate matched, else 0
   */
 #define KE_LIST_REMOVE_IF2(list, f1, d1, f2, d2)                    \
@@ -148,17 +149,16 @@ struct ke_list {
 
 /* search node with:
  * int func(struct ke_list_node *node, void *data)
- * func return 1 indicate matced, else return 0
+ * Store the first match in *(pp), or NULL if no node matches.
  */
 #define KE_LIST_SEARCH(pp, list, func, data)                \
     do {                                                    \
         struct ke_list_node *_n_;                           \
         for (_n_ = (list)->head; _n_; _n_ = _n_->next) {    \
-            if (func(_n_, data)) {                          \
-                *pp = _n_;                                  \
+            if (func(_n_, data))                            \
                 break;                                      \
-            }                                               \
         }                                                   \
+        *(pp) = _n_;                                        \
     } while (0)
 
  /* foreach the list with:
@@ -174,9 +174,10 @@ struct ke_list {
         }                                                   \
     } while (0)
 
+/* A valid callback is required and runs after each node is unlinked. */
 #define KE_LIST_CLEAR(list, clearfunc, data)                \
     while (KE_LIST_LEN(list) > 0) {                         \
-        struct ke_dlist_node *_n_;                          \
+        struct ke_list_node *_n_;                           \
         _n_ = KE_LIST_FRONT(list);                          \
         KE_LIST_DEL_FRONT(list);                            \
         clearfunc(_n_, data);                               \
