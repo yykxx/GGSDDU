@@ -292,7 +292,7 @@ ke_stat_t ke_rbtree_first(struct ke_rbtree_node **pp, struct ke_rbtree *tree)
          first && (first->left); first = first->left) { /* none */ }
     *pp = first;
 
-    return (first ? KE_STAT_OK : KE_STAT_ERROR);
+    return (first ? KE_STAT_OK : KE_STAT_MISS_ELEMT);
 }
 
 /* get the last node data

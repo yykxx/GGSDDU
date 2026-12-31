@@ -69,14 +69,16 @@ struct ke_queue {
 
 #define KE_QUEUE_REM(q, n)                                      \
     do {                                                        \
-        struct ke_queue_node **_pp_;                            \
+        struct ke_queue_node **_pp_, *_prev_ = NULL;            \
         for (_pp_ = &(q)->head; *_pp_; _pp_ = &(*_pp_)->next) { \
             if ((n) == *_pp_) {                                 \
-                *_pp_ = (n)->next;                              \
-                if (--(q)->len == 0)                            \
-                    (q)->tail = NULL;                           \
+                if ((q)->tail == (n))                           \
+                    (q)->tail = _prev_;                         \
+                *_pp_ = (*_pp_)->next;                           \
+                --(q)->len;                                     \
                 break;                                          \
             }                                                   \
+            _prev_ = *_pp_;                                     \
         }                                                       \
     } while (0)
 

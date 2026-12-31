@@ -187,7 +187,7 @@ int ke_lookaside_list_free_and_destroy(struct ke_lookaside_list *lst, void *obj,
     if (ref > 0)
         return (ref);
 
-    if (KE_LIST_LEN(&lst->lst) > lst->high_level) {
+    if (KE_LIST_LEN(&lst->lst) >= lst->high_level) {
         if (func)
             func(obj, userdata);
         lst->free(obj_hdr);
@@ -207,9 +207,9 @@ int ke_lookaside_list_free_and_destroy(struct ke_lookaside_list *lst, void *obj,
  */
 int ke_lookaside_list_remove(struct ke_lookaside_list *lst, int num_to_free)
 {
-    int nfreed = 0, i;
+    int nfreed = 0;
 
-    for (i = 0; i < KE_LIST_LEN(&lst->lst); i++) {
+    while (nfreed < num_to_free && KE_LIST_LEN(&lst->lst) > 0) {
         char *list_node, *obj_hdr;
         
         list_node = (char *)KE_LIST_FRONT(&lst->lst);
@@ -221,6 +221,7 @@ int ke_lookaside_list_remove(struct ke_lookaside_list *lst, int num_to_free)
         assert(KE_LOOKASIDE_NODE_COOKIE_GET(obj_hdr) == lst->cookie);
         lst->free(obj_hdr);
         lst->misc.free_times++;
+        ++nfreed;
     }
 
     return (nfreed);

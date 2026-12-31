@@ -216,6 +216,10 @@ ke_stat_t ke_splay_search(struct ke_splay_node **pp,
     if (!splay || !search_keycmp || !data || !pp)
         return (stat);
 #endif
+    if (!splay->root) {
+        *pp = NULL;
+        return (KE_STAT_MISS_ELEMT);
+    }
     curr = ke_splay_play(splay->root, search_keycmp, data);
     stat = search_keycmp(curr, data);
     if (KE_STAT_EQUAL & stat) {

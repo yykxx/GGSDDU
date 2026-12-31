@@ -54,6 +54,7 @@ ke_stat_t ke_bitset_init(struct ke_bitset *bitset, size_t init_size,
     if (!buf)
         return (KE_STAT_MEMALLOC_ERROR);
 
+    memset(buf, 0, init_size);
     bitset->used = bitset->nbits = 0;
     bitset->factor = KE_BS_DEF_FACTOR;
     bitset->size = init_size;

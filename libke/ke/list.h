@@ -91,11 +91,9 @@ struct ke_list {
 
 #define KE_LIST_REMOVE_AFTER(list, node)            \
     do {                                            \
-        if ((list)->len > 0) {                      \
-            if ((node)->next)                       \
-                (node)->next = (node)->next->next;  \
-            if (--(list)->len == 0)                 \
-                (list)->head = NULL;                \
+        if ((list)->len > 0 && (node)->next) {      \
+            (node)->next = (node)->next->next;      \
+            --(list)->len;                          \
         }                                           \
     } while (0)
 
